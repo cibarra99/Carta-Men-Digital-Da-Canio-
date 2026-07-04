@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Da Canio - Menú Interactivo Completo</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root { --it-green: #008C45; --it-white: #F4F5F0; --it-red: #CD212A; }
+        body { background-color: var(--it-white); font-family: 'Segoe UI', sans-serif; padding-bottom: 80px; }
+        
+        .header-brand { background: white; padding: 20px; text-align: center; border-bottom: 5px solid var(--it-green); }
+        .logo-img { width: 140px; height: 140px; border-radius: 50%; box-shadow: 0 4px 10px rgba(0,0,0,0.1); object-fit: contain; }
+        
+        .navbar-lang { background: var(--it-green); position: sticky; top: 0; z-index: 1001; padding: 8px 0; border-bottom: 3px solid var(--it-red); }
+        .btn-lang-toggle { background: white; border: none; border-radius: 20px; padding: 5px 15px; font-weight: bold; color: var(--it-green); font-size: 0.85rem; }
+
+        .category-bar { display: flex; overflow-x: auto; padding: 12px; background: white; position: sticky; top: 47px; z-index: 1000; gap: 10px; scrollbar-width: none; }
+        .category-bar::-webkit-scrollbar { display: none; }
+        .btn-cat { border: 1px solid #ddd; background: white; padding: 8px 18px; border-radius: 25px; font-size: 0.85rem; font-weight: 700; color: #666; white-space: nowrap; }
+        .btn-cat.active { background: var(--it-red); color: white; border-color: var(--it-red); }
+
+        #admin-panel { display: none; background: #212529; color: white; padding: 15px; position: sticky; top: 93px; z-index: 1002; }
+        
+        .section-title { background: #eee; padding: 10px 15px; font-weight: 800; color: var(--it-green); text-transform: uppercase; font-size: 0.9rem; border-left: 6px solid var(--it-red); margin-top: 5px; }
+        .menu-item { background: white; border-bottom: 1px solid #eee; }
+        .item-main { padding: 16px; display: flex; justify-content: space-between; align-items: center; }
+        .item-name { font-weight: 700; font-size: 1rem; color: #111; }
+        .item-desc { font-size: 0.82rem; color: #666; font-style: italic; line-height: 1.3; }
+        .item-price { font-weight: 800; color: var(--it-red); font-size: 1.1rem; margin-left: 10px; }
+        .btn-speak { cursor: pointer; color: var(--it-green); margin-right: 12px; font-size: 1.2rem; }
+        .admin-tools { display: none; padding: 10px; background: #fffde7; border-top: 1px dashed #ccc; }
+
+        footer { text-align: center; padding: 40px; background: #eee; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+
+    <div class="header-brand">
+        <img src="https://lh3.googleusercontent.com/u/0/d/18fCV4aEvb1lucHIUh_B2FIi44FzgG2jy" alt="Logo" class="logo-img">
+        <div class="mt-2 fw-bold text-uppercase" style="color:var(--it-green);">Da Canio <span id="admin-tag" class="badge bg-warning text-dark d-none">ADMIN</span></div>
+    </div>
+
+    <div id="admin-panel">
+        <div class="container d-flex justify-content-between align-items-center">
+            <span class="small fw-bold">MODO EDICIÓN</span>
+            <div>
+                <button class="btn btn-success btn-sm me-2" onclick="openModal('add')">+ Nuevo Plato</button>
+                <button class="btn btn-outline-light btn-sm" onclick="logout()">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <nav class="navbar-lang">
+        <div class="container d-flex justify-content-end">
+            <div class="dropdown">
+                <button class="btn-lang-toggle dropdown-toggle" type="button" data-bs-toggle="dropdown" id="lang-label">🇪🇸 ESPAÑOL</button>
+                <ul class="dropdown-menu dropdown-menu-end shadow">
+                    <li><a class="dropdown-item" onclick="updateLang('es', '🇪🇸 ESPAÑOL')">Español</a></li>
+                    <li><a class="dropdown-item" onclick="updateLang('it', '🇮🇹 ITALIANO')">Italiano</a></li>
+                    <li><a class="dropdown-item" onclick="updateLang('en', '🇺🇸 ENGLISH')">English</a></li>
+                    <li><a class="dropdown-item" onclick="updateLang('de', '🇩🇪 DEUTSCH')">Deutsch</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="category-bar">
+        <button class="btn-cat active" onclick="updateCat('all', this)" id="btn-all">Todos</button>
+        <button class="btn-cat" onclick="updateCat('carne', this)" id="btn-carne">Carne</button>
+        <button class="btn-cat" onclick="updateCat('dolci', this)" id="btn-dolci">Postres</button>
+        <button class="btn-cat" onclick="updateCat('birre', this)" id="btn-birre">Cervezas</button>
+        <button class="btn-cat" onclick="updateCat('cafe', this)" id="btn-cafe">Cafetería</button>
+        <button class="btn-cat" onclick="updateCat('bebidas', this)" id="btn-bebidas">Bebidas</button>
+    </div>
+
+    <div id="menu-list"></div>
+
+    <footer>
+        <p><strong>DA CANIO - FACCIAMO PER TE</strong></p>
+        <button class="btn btn-link text-muted btn-sm" onclick="login()">Acceso Admin</button>
+    </footer>
+
+    <!-- MODAL -->
+    <div class="modal fade" id="itemModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Gestionar Plato</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="itemForm">
+                        <input type="hidden" id="editIdx">
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="small fw-bold">Categoría</label>
+                                <select class="form-select" id="f-cat">
+                                    <option value="carne">Carne</option>
+                                    <option value="dolci">Postres</option>
+                                    <option value="birre">Cervezas</option>
+                                    <option value="cafe">Cafetería</option>
+                                    <option value="bebidas">Bebidas</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="small fw-bold">Precio</label>
+                                <input type="text" class="form-control" id="f-price" placeholder="12.00€">
+                            </div>
+                        </div>
+                        <div class="p-2 border rounded mb-2 bg-light">
+                            <label class="small fw-bold text-success">Español</label>
+                            <input type="text" class="form-control mb-1" id="f-n-es" placeholder="Nombre">
+                            <input type="text" class="form-control" id="f-d-es" placeholder="Descripción">
+                        </div>
+                        <div class="p-2 border rounded mb-2">
+                            <label class="small fw-bold text-danger">Italiano</label>
+                            <input type="text" class="form-control mb-1" id="f-n-it" placeholder="Nome">
+                            <input type="text" class="form-control" id="f-d-it" placeholder="Descrizione">
+                        </div>
+                        <div class="p-2 border rounded">
+                            <label class="small fw-bold text-primary">Inglés / Alemán</label>
+                            <input type="text" class="form-control mb-1" id="f-n-en" placeholder="English Name">
+                            <input type="text" class="form-control" id="f-n-de" placeholder="Deutsch Name">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary w-100" onclick="save()">Guardar en Memoria</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        const initialMenu = [
+            // --- CARNE (20 items) ---
+            { cat: 'carne', price: '12.00€', es: { n: 'Pechuga Pollo Bambini', d: 'Tiras de pollo empanadas con patatas.' }, it: { n: 'Petto Bambini', d: 'Strisce di pollo impanate.' }, en: { n: 'Bambini Chicken', d: 'Breaded strips.' }, de: { n: 'Hähnchen Bambini', d: 'Panierte Streifen.' } },
+            { cat: 'carne', price: '13.70€', es: { n: 'Pechuga Pollo Plancha', d: '' }, it: { n: 'Petto alla Griglia', d: '' }, en: { n: 'Grilled Chicken', d: '' }, de: { n: 'Hähnchen gegrillt', d: '' } },
+            { cat: 'carne', price: '16.50€', es: { n: 'Pechuga Rúcula y Parmesano', d: 'Leche.' }, it: { n: 'Petto Rucola e Parmigiano', d: 'Latte.' }, en: { n: 'Rocket & Parmesan Chicken', d: 'Dairy.' }, de: { n: 'Hähnchen Rucola', d: 'Milch.' } },
+            { cat: 'carne', price: '14.30€', es: { n: 'Pechuga Pollo Empanada', d: 'Gluten, huevo.' }, it: { n: 'Petto Impanato', d: 'Glutine, uovo.' }, en: { n: 'Breaded Chicken', d: 'Gluten, egg.' }, de: { n: 'Paniertes Hähnchen', d: 'Gluten, Ei.' } },
+            { cat: 'carne', price: '17.00€', es: { n: 'Pechuga a la Napolitana', d: 'Tomate, jamón, mozzarella y cebolla.' }, it: { n: 'Petto Napoletana', d: 'Pomodoro, prosciutto, mozzarella.' }, en: { n: 'Neapolitan Chicken', d: 'Tomato, ham, cheese.' }, de: { n: 'Hähnchen Napoletana', d: 'Tomate, Schinken, Käse.' } },
+            { cat: 'carne', price: '16.50€', es: { n: 'Pechuga Plancha con Salsa', d: 'Pimienta, Champiñones, Aguacate o Gorgonzola.' }, it: { n: 'Petto con Salsa', d: 'Pepe, Funghi, Avocado o Gorgonzola.' }, en: { n: 'Chicken with Sauce', d: 'Pepper, Mushrooms, Avocado.' }, de: { n: 'Hähnchen mit Sauce', d: 'Pfeffer, Pilze, Avocado.' } },
+            { cat: 'carne', price: '16.50€', es: { n: 'Pechuga Salsa Marengo', d: 'Cebolla, tomate y gambas.' }, it: { n: 'Petto Salsa Marengo', d: 'Cipolla, pomodoro e gamberetti.' }, en: { n: 'Chicken Marengo', d: 'Onion, tomato and prawns.' }, de: { n: 'Hähnchen Marengo', d: 'Zwiebeln, Tomate.' } },
+            { cat: 'carne', price: '18.15€', es: { n: 'Pechuga rellena Mozzarella', d: 'Con aguacate y gambas.' }, it: { n: 'Petto ripieno Mozzarella', d: 'Avocado e gamberetti.' }, en: { n: 'Stuffed Chicken', d: 'Avocado and prawns.' }, de: { n: 'Gefülltes Hähnchen', d: 'Avocado.' } },
+            { cat: 'carne', price: '17.60€', es: { n: 'Pechuga Villeroix', d: 'Jamón cocido, queso y bechamel.' }, it: { n: 'Petto Villeroix', d: 'Prosciutto, formaggio.' }, en: { n: 'Chicken Villeroix', d: 'Ham and cheese.' }, de: { n: 'Hähnchen Villeroix', d: 'Schinken, Käse.' } },
+            { cat: 'carne', price: '17.60€', es: { n: 'Cordon Bleu (Pollo)', d: 'Gluten, huevo, lacteos.' }, it: { n: 'Cordon Bleu di Pollo', d: 'Glutine, uovo, latticini.' }, en: { n: 'Chicken Cordon Bleu', d: 'Gluten, egg.' }, de: { n: 'Hähnchen Cordon Bleu', d: 'Gluten, Ei.' } },
+            { cat: 'carne', price: '15.90€', es: { n: 'Escalope Ternera Milanesa', d: 'Gluten y huevo.' }, it: { n: 'Cotoletta di Vitello', d: 'Glutine e uovo.' }, en: { n: 'Veal Milanesa', d: 'Gluten and egg.' }, de: { n: 'Kalbsschnitzel', d: 'Gluten und Ei.' } },
+            { cat: 'carne', price: '18.00€', es: { n: 'Escalopín Ternera Salsa', d: 'Pimienta, Champiñones, Aguacate o Gorgonzola.' }, it: { n: 'Scaloppine al Sugo', d: 'Pepe, Funghi, Avocado o Gorgonzola.' }, en: { n: 'Veal with Sauce', d: 'Pepper, Mushroom.' }, de: { n: 'Kalbsschnitzel mit Sauce', d: 'Pfeffer, Pilze.' } },
+            { cat: 'carne', price: '18.00€', es: { n: 'Escalope Ternera Napolitana', d: 'Tomate, jamón, mozzarella.' }, it: { n: 'Cotoletta Napoletana', d: 'Pomodoro, prosciutto.' }, en: { n: 'Neapolitan Veal', d: 'Tomato, ham.' }, de: { n: 'Kalbsschnitzel Napoletana', d: 'Tomate, Schinken.' } },
+            { cat: 'carne', price: '18.50€', es: { n: 'Solomillo Cerdo Plancha', d: '' }, it: { n: 'Filetto Maiale Griglia', d: '' }, en: { n: 'Grilled Pork', d: '' }, de: { n: 'Schweinefilet' } },
+            { cat: 'carne', price: '21.00€', es: { n: 'Solomillo Cerdo con Salsa', d: 'Pimienta, Champiñones, Aguacate o Gorgonzola.' }, it: { n: 'Filetto Maiale con Salsa', d: 'Pepe, Funghi, Avocado.' }, en: { n: 'Pork with Sauce', d: 'Pepper, Mushroom.' }, de: { n: 'Schweinefilet mit Sauce', d: 'Pfeffer.' } },
+            { cat: 'carne', price: '24.00€', es: { n: 'Solomillo Ternera Plancha', d: '' }, it: { n: 'Filetto Vitello Griglia', d: '' }, en: { n: 'Grilled Veal Fillet', d: '' }, de: { n: 'Rinderfilet gegrillt' } },
+            { cat: 'carne', price: '26.70€', es: { n: 'Solomillo Ternera con Salsa', d: 'Pimienta, Champiñones, Aguacate o Gorgonzola.' }, it: { n: 'Filetto Vitello con Salsa', d: 'Pepe, Funghi, Avocado.' }, en: { n: 'Veal Fillet with Sauce', d: 'Pepper, Mushroom.' }, de: { n: 'Rinderfilet mit Sauce', d: 'Pfeffer.' } },
+            { cat: 'carne', price: '20.00€', es: { n: 'Lomo Alto a la Plancha', d: '' }, it: { n: 'Lombo Alto Griglia', d: '' }, en: { n: 'Grilled Ribeye', d: '' }, de: { n: 'Rumpsteak gegrillt' } },
+            { cat: 'carne', price: '23.65€', es: { n: 'Lomo Alto con Salsa', d: 'Pimienta, Champiñones, Aguacate o Gorgonzola.' }, it: { n: 'Lombo Alto con Salsa', d: 'Pepe, Funghi, Avocado.' }, en: { n: 'Ribeye with Sauce', d: 'Pepper, Mushroom.' }, de: { n: 'Rumpsteak mit Sauce', d: 'Pfeffer.' } },
+            { cat: 'carne', price: 'S.M.', es: { n: 'Chuletón de Res', d: 'Precio mercado.' }, it: { n: 'Costata di Manzo', d: 'Prezzo mercato.' }, en: { n: 'Beef Steak', d: 'Market price.' }, de: { n: 'Rinderkotelett', d: 'Tagespreis.' } },
+
+            // --- DOLCI (8 items) ---
+            { cat: 'dolci', price: '5.50€', es: { n: 'Mousse Chocolate', d: 'Huevo y leche.' }, it: { n: 'Mousse Cioccolato', d: 'Uovo e latte.' }, en: { n: 'Chocolate Mousse', d: 'Egg and milk.' }, de: { n: 'Schokoladenmousse', d: 'Ei und Milch.' } },
+            { cat: 'dolci', price: '6.60€', es: { n: 'Tarta Da Canio', d: 'Casera.' }, it: { n: 'Torta Da Canio', d: 'Fatta in casa.' }, en: { n: 'Da Canio Cake', d: 'Homemade.' }, de: { n: 'Da Canio Kuchen', d: 'Hausgemacht.' } },
+            { cat: 'dolci', price: '6.60€', es: { n: 'Piacere Cioccolato', d: 'Intenso.' }, it: { n: 'Piacere Cioccolato', d: 'Intenso.' }, en: { n: 'Chocolate Pleasure', d: 'Intense.' }, de: { n: 'Schokoladengenuss', d: 'Intensiv.' } },
+            { cat: 'dolci', price: '5.50€', es: { n: 'Quesillo', d: 'Tradicional.' }, it: { n: 'Quesillo', d: 'Tradizionale.' }, en: { n: 'Caramel Flan', d: 'Traditional.' }, de: { n: 'Kanarischer Flan', d: 'Traditionell.' } },
+            { cat: 'dolci', price: '6.60€', es: { n: 'Tarta Tres Leches', d: '' }, it: { n: 'Torta Tres Leches', d: '' }, en: { n: 'Three Milks Cake', d: '' }, de: { n: 'Tres Leches Kuchen', d: '' } },
+            { cat: 'dolci', price: '5.50€', es: { n: 'Panna Cotta', d: 'Frutos rojos.' }, it: { n: 'Panna Cotta', d: 'Frutti bosco.' }, en: { n: 'Panna Cotta', d: 'Berries.' }, de: { n: 'Panna Cotta', d: 'Waldbeeren.' } },
+            { cat: 'dolci', price: '6.60€', es: { n: 'Tiramisú', d: 'Mascarpone.' }, it: { n: 'Tiramisù', d: 'Mascarpone.' }, en: { n: 'Tiramisu', d: 'Mascarpone.' }, de: { n: 'Tiramisu', d: 'Mascarpone.' } },
+            { cat: 'dolci', price: '3.50€', es: { n: 'Bola Helado', d: '' }, it: { n: 'Pallina Gelato', d: '' }, en: { n: 'Ice Cream Scoop', d: '' }, de: { n: 'Eiskugel', d: '' } },
+
+            // --- BIRRE (12 items) ---
+            { cat: 'birre', price: '2.10€', es: { n: 'Caña Barril', d: '' }, it: { n: 'Birra Spina P', d: '' }, en: { n: 'Draft Beer S', d: '' }, de: { n: 'Fassbier K', d: '' } },
+            { cat: 'birre', price: '3.60€', es: { n: 'Jarra Barril', d: '' }, it: { n: 'Birra Spina G', d: '' }, en: { n: 'Draft Beer L', d: '' }, de: { n: 'Fassbier G', d: '' } },
+            { cat: 'birre', price: '2.70€', es: { n: 'Dorada Pilsen', d: '' }, it: { n: 'Dorada Pilsen', d: '' }, en: { n: 'Dorada Pilsen', d: '' }, de: { n: 'Dorada Pilsen', d: '' } },
+            { cat: 'birre', price: '2.80€', es: { n: 'Dorada Especial', d: '' }, it: { n: 'Dorada Speciale', d: '' }, en: { n: 'Dorada Special', d: '' }, de: { n: 'Dorada Spezial', d: '' } },
+            { cat: 'birre', price: '2.80€', es: { n: 'Dorada Sin', d: '' }, it: { n: 'Dorada Analcolica', d: '' }, en: { n: 'Dorada Alcohol Free', d: '' }, de: { n: 'Dorada Alkoholfrei', d: '' } },
+            { cat: 'birre', price: '2.80€', es: { n: 'Heineken', d: '' }, it: { n: 'Heineken', d: '' }, en: { n: 'Heineken', d: '' }, de: { n: 'Heineken', d: '' } },
+            { cat: 'birre', price: '2.80€', es: { n: 'Estrella Galicia', d: '' }, it: { n: 'Estrella Galicia', d: '' }, en: { n: 'Estrella Galicia', d: '' }, de: { n: 'Estrella Galicia', d: '' } },
+            { cat: 'birre', price: '3.20€', es: { n: '1906 Reserva', d: '' }, it: { n: '1906 Reserva', d: '' }, en: { n: '1906 Reserva', d: '' }, de: { n: '1906 Starkbier' } },
+            { cat: 'birre', price: '3.30€', es: { n: 'Peroni (Italia)', d: '' }, it: { n: 'Peroni', d: '' }, en: { n: 'Peroni', d: '' }, de: { n: 'Peroni' } },
+            { cat: 'birre', price: '3.10€', es: { n: 'Birra Moretti', d: '' }, it: { n: 'Birra Moretti', d: '' }, en: { n: 'Birra Moretti', d: '' }, de: { n: 'Birra Moretti' } },
+            { cat: 'birre', price: '3.40€', es: { n: 'Ichnusa (Cerdeña)', d: '' }, it: { n: 'Ichnusa', d: '' }, en: { n: 'Ichnusa', d: '' }, de: { n: 'Ichnusa' } },
+            { cat: 'birre', price: '4.20€', es: { n: 'Franziskaner', d: '50cl' }, it: { n: 'Franziskaner', d: '50cl' }, en: { n: 'Franziskaner', d: '50cl' }, de: { n: 'Franziskaner' } },
+
+            // --- CAFE (6 items) ---
+            { cat: 'cafe', price: '1.30€', es: { n: 'Café Solo', d: '' }, it: { n: 'Espresso', d: '' }, en: { n: 'Espresso', d: '' }, de: { n: 'Espresso' } },
+            { cat: 'cafe', price: '1.50€', es: { n: 'Cortado', d: '' }, it: { n: 'Macchiato', d: '' }, en: { n: 'Macchiato', d: '' }, de: { n: 'Macchiato' } },
+            { cat: 'cafe', price: '2.20€', es: { n: 'Barraquito', d: 'Leche condensada.' }, it: { n: 'Barraquito', d: '' }, en: { n: 'Barraquito', d: '' }, de: { n: 'Barraquito' } },
+            { cat: 'cafe', price: '2.90€', es: { n: 'Barraquito Especial', d: 'Licor y canela.' }, it: { n: 'Barraquito Speciale', d: '' }, en: { n: 'Special Barraquito', d: '' }, de: { n: 'Spezial Barraquito' } },
+            { cat: 'cafe', price: '2.40€', es: { n: 'Cappuccino', d: '' }, it: { n: 'Cappuccino', d: '' }, en: { n: 'Cappuccino', d: '' }, de: { n: 'Cappuccino' } },
+            { cat: 'cafe', price: '2.30€', es: { n: 'Infusiones', d: '' }, it: { n: 'Tè / Infusi', d: '' }, en: { n: 'Herbal Tea', d: '' }, de: { n: 'Tee' } },
+
+            // --- BEBIDAS (5 items) ---
+            { cat: 'bebidas', price: '2.80€', es: { n: 'Refresco 350ml', d: 'Cola, Fanta, Sprite.' }, it: { n: 'Bibita', d: '' }, en: { n: 'Soft Drink', d: '' }, de: { n: 'Erfrischungsgetränk' } },
+            { cat: 'bebidas', price: '1.80€', es: { n: 'Agua Mineral (33cl)', d: '' }, it: { n: 'Acqua', d: '' }, en: { n: 'Water', d: '' }, de: { n: 'Wasser' } },
+            { cat: 'bebidas', price: '2.80€', es: { n: 'San Pellegrino (P)', d: 'Con gas.' }, it: { n: 'San Pellegrino', d: '' }, en: { n: 'San Pellegrino', d: '' }, de: { n: 'San Pellegrino' } },
+            { cat: 'bebidas', price: '3.35€', es: { n: 'San Pellegrino (G)', d: '' }, it: { n: 'San Pellegrino (G)', d: '' }, en: { n: 'San Pellegrino (L)', d: '' }, de: { n: 'San Pellegrino (G)' } }
+        ];
+
+        let menu = JSON.parse(localStorage.getItem('daCanio_db_final')) || initialMenu;
+        let lang = 'es';
+        let category = 'all';
+        let isAdmin = false;
+
+        function render() {
+            const list = document.getElementById('menu-list');
+            list.innerHTML = '';
+            const cats = category === 'all' ? ['carne', 'dolci', 'birre', 'cafe', 'bebidas'] : [category];
+            
+            cats.forEach(c => {
+                const items = menu.filter(i => i.cat === c);
+                if(items.length > 0) {
+                    list.innerHTML += `<div class="section-title">${labels[lang][c] || c}</div>`;
+                    items.forEach(item => {
+                        const idx = menu.indexOf(item);
+                        const itm = item[lang] || item['es'];
+                        list.innerHTML += `
+                            <div class="menu-item">
+                                <div class="item-main">
+                                    <div class="d-flex align-items-center">
+                                        <span class="btn-speak" onclick="speak('${itm.n}', '${itm.d}')">🔊</span>
+                                        <div>
+                                            <div class="item-name">${itm.n}</div>
+                                            <div class="item-desc">${itm.d}</div>
+                                        </div>
+                                    </div>
+                                    <div class="item-price">${item.price}</div>
+                                </div>
+                                <div class="admin-tools" style="display:${isAdmin?'block':'none'}">
+                                    <button class="btn btn-sm btn-primary me-2" onclick="openModal('edit', ${idx})">Editar</button>
+                                    <button class="btn btn-sm btn-danger" onclick="remove(${idx})">Borrar</button>
+                                </div>
+                            </div>`;
+                    });
+                }
+            });
+        }
+
+        const labels = {
+            es: { all: "Todos", carne: "Carne", dolci: "Postres", birre: "Cervezas", cafe: "Cafetería", bebidas: "Bebidas" },
+            it: { all: "Tutti", carne: "Carne", dolci: "Dolci", birre: "Birre", cafe: "Caffè", bebidas: "Bevande" },
+            en: { all: "All", carne: "Meat", dolci: "Desserts", birre: "Beers", cafe: "Coffee", bebidas: "Drinks" },
+            de: { all: "Alle", carne: "Fleisch", dolci: "Nachspeisen", birre: "Biere", cafe: "Kaffee", bebidas: "Getränke" }
+        };
+
+        function save() {
+            const idx = document.getElementById('editIdx').value;
+            const obj = {
+                cat: document.getElementById('f-cat').value,
+                price: document.getElementById('f-price').value,
+                es: { n: document.getElementById('f-n-es').value, d: document.getElementById('f-d-es').value },
+                it: { n: document.getElementById('f-n-it').value, d: document.getElementById('f-d-it').value },
+                en: { n: document.getElementById('f-n-en').value, d: '' },
+                de: { n: document.getElementById('f-n-de').value, d: '' }
+            };
+            if(idx === "") menu.push(obj); else menu[idx] = obj;
+            localStorage.setItem('daCanio_db_final', JSON.stringify(menu));
+            bootstrap.Modal.getInstance(document.getElementById('itemModal')).hide();
+            render();
+        }
+
+        function remove(idx) { if(confirm("¿Eliminar plato?")) { menu.splice(idx,1); localStorage.setItem('daCanio_db_final', JSON.stringify(menu)); render(); } }
+
+        function openModal(mode, idx = "") {
+            document.getElementById('itemForm').reset();
+            document.getElementById('editIdx').value = idx;
+            if(mode === 'edit') {
+                const i = menu[idx];
+                document.getElementById('f-cat').value = i.cat;
+                document.getElementById('f-price').value = i.price;
+                document.getElementById('f-n-es').value = i.es.n; document.getElementById('f-d-es').value = i.es.d;
+                document.getElementById('f-n-it').value = i.it.n; document.getElementById('f-d-it').value = i.it.d;
+            }
+            new bootstrap.Modal(document.getElementById('itemModal')).show();
+        }
+
+        function speak(n, d) {
+            window.speechSynthesis.cancel();
+            const m = new SpeechSynthesisUtterance(`${n}. ${d}`);
+            const voces = { 'es': 'es-ES', 'it': 'it-IT', 'en': 'en-US', 'de': 'de-DE' };
+            m.lang = voces[lang];
+            window.speechSynthesis.speak(m);
+        }
+
+        function login() { if(prompt("Contraseña:")==="admin123"){ isAdmin=true; document.getElementById('admin-panel').style.display='block'; document.getElementById('admin-tag').classList.remove('d-none'); render(); } }
+        function logout() { isAdmin=false; document.getElementById('admin-panel').style.display='none'; document.getElementById('admin-tag').classList.add('d-none'); render(); }
+        function updateLang(l, t) { lang = l; document.getElementById('lang-label').innerText = t; render(); }
+        function updateCat(c, b) { category = c; document.querySelectorAll('.btn-cat').forEach(x => x.classList.remove('active')); b.classList.add('active'); render(); }
+
+        window.onload = render;
+    </script>
+</body>
+</html>
